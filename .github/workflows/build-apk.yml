@@ -24,8 +24,8 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev python3-pip
-          pip install --break-system-packages buildozer cython setuptools wheel
+          sudo apt-get install -y -qq git zip unzip autoconf automake libtool libltdl-dev pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev python3-pip python3-setuptools
+          pip install --break-system-packages "cython<3.0" buildozer wheel
 
       - name: Prepare buildozer.spec
         run: python3 -c 'spec="[app]\ntitle = Alpha Nutrition\npackage.name = alphanutrition\npackage.domain = org.alphanutrition\nsource.dir = .\nsource.include_exts = py,png,jpg,kv,atlas,db,csv\nversion = 1.0\nrequirements = python3,kivy\norientation = portrait\nfullscreen = 0\nandroid.permissions = INTERNET\nandroid.api = 33\nandroid.minapi = 21\nandroid.ndk = 25b\nandroid.accept_sdk_license = True\nandroid.build_tools_version = 33.0.2\n\n[buildozer]\nlog_level = 2\nwarn_on_root = 1\n"; open("buildozer.spec","w",encoding="utf-8").write(spec)'
@@ -43,9 +43,7 @@ jobs:
           fi
           yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" "platforms;android-33" "build-tools;33.0.2" "platform-tools"
           ln -sf "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "$SDK_DIR/tools/bin/sdkmanager"
-          ln -sf "$SDK_DIR/cmdline-tools/latest/bin/avdmanager" "$SDK_DIR/tools/bin/avdmanager" 2>/dev/null || true
           chmod +x "$SDK_DIR/tools/bin/sdkmanager"
-          ls -la "$SDK_DIR/tools/bin/sdkmanager"
 
       - name: Build APK with Buildozer
         run: |
