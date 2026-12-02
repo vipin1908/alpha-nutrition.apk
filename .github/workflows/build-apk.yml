@@ -28,7 +28,7 @@ jobs:
           pip install --break-system-packages "cython<3.0" buildozer wheel
 
       - name: Prepare buildozer.spec
-        run: python3 -c 'spec="[app]\ntitle = Alpha Nutrition\npackage.name = alphanutrition\npackage.domain = org.alphanutrition\nsource.dir = .\nsource.include_exts = py,png,jpg,kv,atlas,db,csv\nversion = 1.0\nrequirements = python3,kivy\norientation = portrait\nfullscreen = 0\nandroid.permissions = INTERNET\nandroid.api = 33\nandroid.minapi = 21\nandroid.ndk = 25b\nandroid.accept_sdk_license = True\nandroid.build_tools_version = 33.0.2\n\n[buildozer]\nlog_level = 2\nwarn_on_root = 1\n"; open("buildozer.spec","w",encoding="utf-8").write(spec)'
+        run: python3 -c 'spec="[app]\ntitle = Alpha Nutrition\npackage.name = alphanutrition\npackage.domain = org.alphanutrition\nsource.dir = .\nsource.include_exts = py,png,jpg,kv,atlas,db,csv\nversion = 1.0\nrequirements = python3,kivy\norientation = portrait\nfullscreen = 0\nandroid.permissions = INTERNET\nandroid.api = 33\nandroid.minapi = 21\nandroid.ndk = 25b\nandroid.archs = arm64-v8a\nandroid.accept_sdk_license = True\nandroid.build_tools_version = 33.0.2\np4a.branch = develop\n\n[buildozer]\nlog_level = 2\nwarn_on_root = 1\n"; open("buildozer.spec","w",encoding="utf-8").write(spec)'
 
       - name: Install Android SDK and Build-Tools 33.0.2
         run: |
