@@ -1,41 +1,53 @@
-- name: Prepare buildozer.spec
-    run: |
-      if [ ! -f buildozer.spec ]; then buildozer init; fi
-      python3 - << 'EOF'
-      with open("buildozer.spec", "r", encoding="utf-8") as f:
-          lines = f.readlines()
+name: Build Alpha Nutrition APK
 
-      seen_keys = set()
-      cleaned = []
-      for line in lines:
-          stripped = line.strip()
-          if stripped and not stripped.startswith("#") and "=" in stripped:
-              key = stripped.split("=", 1)[0].strip()
-              if key in ("title", "package.name", "package.domain", "requirements", "android.accept_sdk_license", "android.build_tools_version"):
-                  if key in seen_keys:
-                      continue
-                  seen_keys.add(key)
-          cleaned.append(line)
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "master" ]
 
-      content = "".join(cleaned)
-      updates = {
-          "title": "Alpha Nutrition",
-          "package.name": "alphanutrition",
-          "package.domain": "org.alphanutrition",
-          "requirements": "python3,kivy",
-          "android.accept_sdk_license": "True",
-          "android.build_tools_version": "33.0.2",
-      }
-      for k, v in updates.items():
-          target = f"{k} = {v}\n"
-          import re
-          if re.search(rf"^\s*{re.escape(k)}\s*=", content, flags=re.M):
-              content = re.sub(rf"^\s*{re.escape(k)}\s*=.*$", f"{k} = {v}", content, flags=re.M)
-          elif re.search(rf"^#\s*{re.escape(k)}\s*=", content, flags=re.M):
-              content = re.sub(rf"^#\s*{re.escape(k)}\s*=.*$", f"{k} = {v}", content, flags=re.M)
-          else:
-              content = content.replace("[app]\n", f"[app]\n{target}", 1)
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-      with open("buildozer.spec", "w", encoding="utf-8") as f:
-          f.write(content)
-      EOF
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev python3-pip
+          pip install --break-system-packages buildozer cython setuptools wheel
+
+      - name: Prepare buildozer.spec
+        run: |
+          if [ ! -f buildozer.spec ]; then buildozer init; fi
+          python3 -c 'import re; p="buildozer.spec"; s=open(p,encoding="utf-8").read(); s=re.sub(r"(?m)^#?\s*title\s*=.*$","title = Alpha Nutrition",s); s=re.sub(r"(?m)^#?\s*package\.name\s*=.*$","package.name = alphanutrition",s); s=re.sub(r"(?m)^#?\s*package\.domain\s*=.*$","package.domain = org.alphanutrition",s); s=re.sub(r"(?m)^#?\s*requirements\s*=.*$","requirements = python3,kivy",s); s=re.sub(r"(?m)^#?\s*android\.accept_sdk_license\s*=.*$","android.accept_sdk_license = True",s); s=re.sub(r"(?m)^#?\s*android\.build_tools_version\s*=.*$","android.build_tools_version = 33.0.2",s); open(p,"w",encoding="utf-8").write(s)'
+
+      - name: Install Android Build-Tools 33.0.2 with aidl
+        run: |
+          SDK_DIR="$HOME/.buildozer/android/platform/android-sdk"
+          mkdir -p "$SDK_DIR"
+          if [ ! -f "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
+            curl -sSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline-tools.zip
+            mkdir -p "$SDK_DIR/cmdline-tools"
+            unzip -q cmdline-tools.zip -d "$SDK_DIR/cmdline-tools"
+            mv "$SDK_DIR/cmdline-tools/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
+            rm -f cmdline-tools.zip
+          fi
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" "platforms;android-33" "build-tools;33.0.2"
+
+      - name: Build APK with Buildozer
+        run: |
+          buildozer android debug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpha-nutrition-apk
+          path: bin/*.apk
